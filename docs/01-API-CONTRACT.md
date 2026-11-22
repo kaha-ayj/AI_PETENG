@@ -19,17 +19,21 @@ Endpoint ini hanya menunjukkan bahwa service dapat diakses. Kesiapan model sebai
 ```http
 POST /api/v1/ai/validate
 Content-Type: multipart/form-data
+Authorization: Bearer <AI_SERVICE_TOKEN>  # diperlukan jika AI_SERVICE_TOKEN dikonfigurasi
 ```
 
 Field upload yang digunakan: `image`.
 
-Format yang diterima: JPEG, PNG, dan WebP. Batas awal: 10 MB.
+Format yang diterima: JPEG, PNG, dan WebP; isi file harus cocok dengan MIME type. Batas keras: 10 MB (konfigurasi tidak dapat menaikkan batas ini).
 
-## Response sukses setelah model tersedia
+## Response analisis sukses setelah model tersedia
+
+Response aktual mencakup ID request yang dibuat oleh layanan AI. Backend juga mengirim `X-Request-ID` sebagai ID korelasi; keduanya dapat berbeda dan harus dapat ditautkan pada log.
 
 ```json
 {
   "success": true,
+  "request_id": "ai-request-id",
   "ai_status": "selesai",
   "photo_status": "layak_dinilai",
   "lighting_class": "redup",
@@ -38,6 +42,8 @@ Format yang diterima: JPEG, PNG, dan WebP. Batas awal: 10 MB.
   "message": "Foto berhasil dianalisis."
 }
 ```
+
+Response dapat memuat metadata tambahan seperti `filename` dan `size_bytes`. `success: true` dan `ai_status: selesai` hanya menyatakan analisis selesai; keputusan validasi serta status laporan tetap ditentukan Backend.
 
 ## Nilai status
 
@@ -62,14 +68,19 @@ Jika prediksi CNN adalah `bukan_jalan`, response memakai `ai_status: selesai`, `
 
 ## Response error
 
+Error menggunakan HTTP non-2xx dan dapat menyertakan ID request AI:
+
 ```json
 {
   "success": false,
+  "request_id": "ai-request-id",
   "ai_status": "gagal",
   "error_code": "INVALID_IMAGE",
   "message": "Isi file bukan gambar yang valid."
 }
 ```
+
+`request_id` adalah ID yang dibuat layanan AI dan tidak harus sama dengan header korelasi `X-Request-ID` dari Backend. Kegagalan teknis tidak menghasilkan `photo_status: tidak_layak`.
 
 Kode awal yang perlu didukung:
 
@@ -91,10 +102,13 @@ Kode awal yang perlu didukung:
 
 ## Checklist tahap
 
-- [ ] Field upload `image` disepakati dengan backend Go.
-- [ ] Schema Pydantic dibuat.
-- [ ] Konfigurasi ukuran file dan model dipusatkan.
-- [ ] Validasi isi gambar ditambahkan.
-- [ ] Error response konsisten.
-- [ ] OpenAPI dan contoh request diperbarui.
-- [ ] Test endpoint dasar tersedia.
+- [x] Field upload `image` digunakan oleh layanan dan disepakati dengan backend Go.
+- [x] Schema Pydantic tersedia.
+- [x] Konfigurasi ukuran file dan model dipusatkan.
+- [x] Validasi isi gambar ditambahkan.
+- [x] Error response terstruktur tersedia.
+- [ ] OpenAPI schema dan contoh request/response end-to-end selaras dengan implementasi, termasuk `request_id`.
+- [x] Test endpoint dasar tersedia; cakupan seluruh kode error tetap perlu diverifikasi.
+- [x] Autentikasi service-token ditegakkan pada endpoint AI jika `AI_SERVICE_TOKEN` dikonfigurasi; mode tanpa token hanya untuk pengembangan lokal.
+- [x] Batas keras upload 10 MB diterapkan saat membaca file; konfigurasi tidak dapat menaikkan batas tersebut.
+- [x] Format aktual gambar harus sesuai dengan MIME type yang dikirim.

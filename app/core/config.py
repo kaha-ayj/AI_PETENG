@@ -5,8 +5,9 @@ from pathlib import Path
 
 
 ALLOWED_IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
-MAX_UPLOAD_SIZE_MB = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10"))
+MAX_UPLOAD_SIZE_MB = min(int(os.getenv("MAX_UPLOAD_SIZE_MB", "10")), 10)
 MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
+AI_SERVICE_TOKEN = os.getenv("AI_SERVICE_TOKEN", "").strip()
 MIN_IMAGE_WIDTH = int(os.getenv("MIN_IMAGE_WIDTH", "10"))
 MIN_IMAGE_HEIGHT = int(os.getenv("MIN_IMAGE_HEIGHT", "10"))
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

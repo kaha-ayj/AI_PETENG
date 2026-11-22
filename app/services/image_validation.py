@@ -52,6 +52,17 @@ def validate_image_bytes(
             "Isi file bukan gambar yang valid.",
         ) from error
 
+    expected_formats = {
+        "image/jpeg": "JPEG",
+        "image/png": "PNG",
+        "image/webp": "WEBP",
+    }
+    if actual_format != expected_formats[content_type]:
+        raise ImageValidationError(
+            "INVALID_IMAGE",
+            "Format isi gambar tidak sesuai dengan Content-Type.",
+        )
+
     if width < MIN_IMAGE_WIDTH or height < MIN_IMAGE_HEIGHT:
         raise ImageValidationError(
             "IMAGE_TOO_SMALL",

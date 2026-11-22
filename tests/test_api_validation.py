@@ -65,3 +65,56 @@ def test_validate_rejects_invalid_image_content():
 
     assert response.status_code == 400
     assert response.json()["error_code"] == "INVALID_IMAGE"
+
+
+def test_validate_requires_service_token_when_configured(monkeypatch):
+    monkeypatch.setattr("app.api.routes.AI_SERVICE_TOKEN", "test-secret")
+    response = client.post(
+        "/api/v1/ai/validate",
+        files={"image": ("road.jpg", image_bytes(), "image/jpeg")},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["error_code"] == "UNAUTHORIZED"
+
+
+def test_validate_accepts_configured_service_token(monkeypatch):
+    monkeypatch.setattr("app.api.routes.AI_SERVICE_TOKEN", "test-secret")
+    monkeypatch.setattr("app.api.routes.prediction_service", FakePredictionService())
+    response = client.post(
+        "/api/v1/ai/validate",
+        headers={"Authorization": "Bearer test-secret"},
+        files={"image": ("road.jpg", image_bytes(), "image/jpeg")},
+    )
+
+    assert response.status_code == 200
+
+
+def test_validate_rejects_upload_over_hard_limit(monkeypatch):
+    monkeypatch.setattr("app.api.routes.MAX_UPLOAD_SIZE_BYTES", 16)
+    response = client.post(
+        "/api/v1/ai/validate",
+        files={"image": ("road.jpg", b"x" * 17, "image/jpeg")},
+    )
+
+    assert response.status_code == 413
+    assert response.json()["error_code"] == "FILE_TOO_LARGE"
+
+
+def test_validate_rejects_configured_limit_above_hard_cap(monkeypatch):
+    monkeypatch.setattr("app.core.config.os.getenv", lambda key, default=None: "20" if key == "MAX_UPLOAD_SIZE_MB" else default)
+    import importlib
+    from app.core import config
+
+    importlib.reload(config)
+    assert config.MAX_UPLOAD_SIZE_MB == 10
+
+
+def test_validate_rejects_mime_and_actual_format_mismatch():
+    response = client.post(
+        "/api/v1/ai/validate",
+        files={"image": ("road.png", image_bytes("PNG"), "image/jpeg")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error_code"] == "INVALID_IMAGE"
