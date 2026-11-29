@@ -18,4 +18,4 @@ MODEL_PATH = (
     else PROJECT_ROOT / _configured_model_path
 )
 MODEL_VERSION = os.getenv("MODEL_VERSION", "resnet18-peteng-v1")
-CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.70"))
+CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.35"))
